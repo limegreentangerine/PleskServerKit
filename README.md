@@ -38,17 +38,17 @@ Existing lines are never changed. Fill the values in `.env`. They are never
 stored in the database.
 
 ```dotenv
-# IPs every new API key is restricted to (the standard LGT addresses)
-PLESK_ALLOWED_IPS=203.0.113.10,198.51.100.20
+# IPs every new API key is restricted to (For LGT - use VPN for IP address)
+PLESK_ALLOWED_IPS=XX.XX.XX.XXX
 
 # Named servers, then the settings for each one (the name in upper case, non-alphanumerics as _)
-PLESK_SERVERS=staging2,cloud3
+PLESK_SERVERS=staging2
 PLESK_STAGING2_URL=https://server.example.com:8443
 PLESK_STAGING2_API_KEY=
 # Existing ~/.ssh/config alias for the staging parent subscription
 PLESK_STAGING2_SSH_HOST=staging2
 # Default parent domain for staging subdomains
-PLESK_STAGING2_STAGING_PARENT=uats2.co.uk
+PLESK_STAGING2_STAGING_PARENT=
 ```
 
 ### Getting an API key
