@@ -43,3 +43,10 @@ coverage/
 # node
 node_modules/
 node_modules
+
+plesk-api.json
+
+#ai
+.claude
+.codegraph
+CLAUDE.md

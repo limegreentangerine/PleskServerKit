@@ -2,9 +2,12 @@
 
 namespace Concrete\Package\PleskServerKit;
 
-use Concrete\Core\Package\Package;
+use Concrete\Core\Entity\Package;
+use ClassKit\Package\PackageController;
+use PleskServerKit\Console\CreateKeyCommand;
+use PleskServerKit\Console\CreateSiteCommand;
 
-class Controller extends Package
+class Controller extends PackageController
 {
     /**
      * The packages handle.
@@ -102,6 +105,23 @@ class Controller extends Package
 
     public function getPackageDescription()
     {
-        return t('Plesk Server Kit for Concrete5');
+        return t('Create staging and production site instances on Plesk servers from the command line.');
     }
+
+    public function on_start()
+    {
+        parent::on_start();
+
+        if ($this->app->isRunThroughCommandLineInterface()) {
+            $console = $this->app->make('console');
+            $console->add(new CreateSiteCommand());
+            $console->add(new CreateKeyCommand());
+        }
+    }
+
+    public function installOrUpgrade(Package $pkg) {}
+
+    public function registerRoutes(): void {}
+
+    public function registerEvents(): void {}
 }
