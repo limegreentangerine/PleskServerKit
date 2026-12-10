@@ -20,7 +20,7 @@ class Controller extends Package
      *
      * @var string
      */
-    protected $pkgVersion = '0.0.0';
+    protected $pkgVersion = '0.0.1.beta001';
 
     /**
      * The minimum Concrete version compatible with the package.
