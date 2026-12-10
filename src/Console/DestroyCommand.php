@@ -4,7 +4,7 @@ namespace PleskServerKit\Console;
 
 use Throwable;
 use RuntimeException;
-use PleskServerKit\Project\{EnvFile};
+use PleskServerKit\Project\EnvFile;
 
 /**
  * Deletes an instance from Plesk: its database (named in .env.<environment>) and its

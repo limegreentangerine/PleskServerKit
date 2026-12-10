@@ -3,9 +3,8 @@
 namespace PleskServerKit\Api;
 
 use RuntimeException;
-use ClassKit\Api\Enum\ResponseType;
-use ClassKit\Api\ConnectionController;
 use PleskServerKit\Config\ServerConfig;
+use ClassKit\Api\{ConnectionController, Enum\ResponseType};
 
 /**
  * Plesk REST API v2 client. Every call throws on a non-2xx response with Plesk's error message.

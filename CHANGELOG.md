@@ -2,6 +2,13 @@
 
 Notable changes to this project are documented here.
 
+## 1.1.1 - 2026-12-10
+
+### Changed
+
+- Tidied imports in the Plesk client and `plesk:destroy`. No change in
+  behaviour.
+
 ## 1.1.0 - 2026-12-10
 
 ### Added
