@@ -2,6 +2,12 @@
 
 Notable changes to this project are documented here.
 
+## 1.0.1 - 2026-12-10
+
+### Changed
+
+- The README's `.env` example uses placeholder values.
+
 ## 1.0.0 - 2026-12-10
 
 ### Changed
