@@ -6,23 +6,29 @@ local project, using the Plesk REST API. It replaces logging in to Plesk by hand
 `plesk:create-site` does the following:
 
 1. Creates the domain (a new subscription) or the subdomain. The document root
-   is `<name>/current/public`, for Deployer.
+   is `<name>/current/public`, for Deployer (set `PLESK_DOCUMENT_ROOT` to change
+   it).
 2. For a new subscription, creates the FTP/system user and sets its SSH access
    to `/bin/sh`.
 3. Sets the PHP version you pick.
 4. Creates the database and its user.
-5. Writes the credentials into `.env.staging` (staging) or `.env.dist`
-   (production): `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` and `DB_HOSTNAME`,
-   plus `FTP_USERNAME`/`FTP_PASSWORD` for a new subscription.
+5. Writes the credentials into `.env.staging` or `.env.production`:
+   `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` and `DB_HOSTNAME`, plus
+   `FTP_USERNAME`/`FTP_PASSWORD` for a new subscription. Git must ignore the
+   file, or the command stops before changing anything. Passwords are not
+   printed.
 6. If `~/.ssh/config` has no Host for the site, generates `~/.ssh/<alias>`,
-   installs the public key on the server and adds the Host entry.
-7. Sets `hostname` and `deploy_path` for the environment in `host_inventory.yaml`.
+   installs the public key on the server (once, even on a re-run) and adds the
+   Host entry, with the server's IP as `Hostname`.
+7. Sets `hostname` and `deploy_path` for the environment in `host_inventory.yaml`
+   (set `PLESK_HOST_INVENTORY` to use another file).
 
 Staging is always a subdomain. Production asks whether to make a domain or a
 subdomain. The database dump and import are not included.
 
-If a step fails, the command lists what it has already created. Nothing is
-rolled back, so remove leftovers in Plesk.
+If a step fails, the command offers to remove what that run created in Plesk
+(the domain, database and database user), newest first. Something that already
+existed before the run is never removed.
 
 ## Setup
 
@@ -38,7 +44,7 @@ Existing lines are never changed. Fill the values in `.env`. They are never
 stored in the database.
 
 ```dotenv
-# IPs every new API key is restricted to (For LGT - use VPN for IP address)
+# IPs every new API key is restricted to
 PLESK_ALLOWED_IPS=XX.XX.XX.XXX
 
 # Named servers, then the settings for each one (the name in upper case, non-alphanumerics as _)
@@ -49,6 +55,10 @@ PLESK_STAGING2_API_KEY=
 PLESK_STAGING2_SSH_HOST=staging2
 # Default parent domain for staging subdomains
 PLESK_STAGING2_STAGING_PARENT=
+
+# Optional, defaults shown
+PLESK_DOCUMENT_ROOT=current/public
+PLESK_HOST_INVENTORY=host_inventory.yaml
 ```
 
 ### Getting an API key
@@ -76,6 +86,52 @@ From the site's project root:
 public/concrete/bin/concrete plesk:create-site staging
 public/concrete/bin/concrete plesk:create-site production
 ```
+
+### Dry run
+
+`--dry-run` asks every question and checks Plesk for existing domains and
+databases, then shows the plan without changing anything.
+
+### Unattended runs
+
+Every question has an option. Add `-n` (`--no-interaction`) to take the
+defaults for anything not given:
+
+```bash
+public/concrete/bin/concrete plesk:create-site staging -n --php=8.3 --ssh-alias=staging2
+public/concrete/bin/concrete plesk:create-site production -n --type=domain \
+    --domain=example.com --owner=admin --php=8.3 --db-name=example_live
+```
+
+Options: `--server`, `--type` (domain or subdomain), `--parent`, `--prefix`,
+`--domain`, `--owner`, `--plan`, `--ftp-login`, `--php` (a version such as
+8.3: its newest FPM handler is used), `--db-name`, `--ssh-alias`,
+`--system-user` (needed for a new SSH Host on an existing subscription) and
+`--reuse` (carry on with a domain or database that already exists). Without
+`--reuse`, `-n` stops when one exists.
+
+### Listing and removing instances
+
+```bash
+public/concrete/bin/concrete plesk:list
+public/concrete/bin/concrete plesk:destroy staging
+public/concrete/bin/concrete plesk:status staging
+public/concrete/bin/concrete plesk:status staging suspended
+```
+
+`plesk:list` shows each environment's domain (from `deploy_path` in the
+inventory), the server it is on, its Plesk status and its database (from
+`.env.<environment>`).
+
+`plesk:status` shows the environment's Plesk status, or sets it to `active`,
+`suspended` or `disabled`. Suspending or disabling stops the domain being served
+and asks first (`--yes` skips the question). Setting it back to `active` doesn't
+ask.
+
+`plesk:destroy` deletes the environment's database, then its domain. For a
+subscription, Plesk also deletes all its files, mail and other databases. You
+must type the domain name to confirm. `.env.<environment>`, `~/.ssh/config` and
+the inventory are left unchanged.
 
 ## Requirements
 
@@ -108,15 +164,15 @@ Keep these credentials private; do not commit them to the repository.
 
 Run these commands from the repository root:
 
-| Command                                             | Purpose                                                                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `composer test`                                     | Run PHPUnit tests.                                                                                                             |
-| `composer test-coverage`                            | Run PHPUnit and print a coverage report.                                                                                       |
-| `composer typecheck`                                | Run PHPStan using `phpstan.neon`. Findings are displayed, but the command exits successfully even when PHPStan reports errors. |
-| `composer format:check`                             | Check PHP and JavaScript formatting.                                                                                           |
-| `composer format`                                   | Format PHP and JavaScript files.                                                                                               |
-| `composer format:php:check` / `composer format:php` | Check or format PHP files with PHP-CS-Fixer.                                                                                   |
-| `composer format:js:check` / `composer format:js`   | Check or format files with Prettier.                                                                                           |
+| Command                                             | Purpose                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------- |
+| `composer test`                                     | Run PHPUnit tests.                                                   |
+| `composer test-coverage`                            | Run PHPUnit and print a coverage report.                             |
+| `composer typecheck`                                | Run PHPStan using `phpstan.neon`. Fails when PHPStan reports errors. |
+| `composer format:check`                             | Check PHP and JavaScript formatting.                                 |
+| `composer format`                                   | Format PHP and JavaScript files.                                     |
+| `composer format:php:check` / `composer format:php` | Check or format PHP files with PHP-CS-Fixer.                         |
+| `composer format:js:check` / `composer format:js`   | Check or format files with Prettier.                                 |
 
 PHPStan analyzes `src` and `tests` at level 4, with bootstrap configuration
 from `phpstan-bootstrap.php`. If you add package directories, update the

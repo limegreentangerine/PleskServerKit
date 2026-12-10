@@ -45,6 +45,20 @@ class EnvFile
     }
 
     /**
+     * A key's value, or null when the file or key is missing.
+     */
+    public static function get(string $path, string $key): ?string
+    {
+        if (!is_file($path) || preg_match('/^' . preg_quote($key, '/') . '=(.*)$/m', (string) file_get_contents($path), $m) !== 1) {
+            return null;
+        }
+
+        $value = trim($m[1]);
+
+        return strlen($value) >= 2 && $value[0] === '"' && $value[-1] === '"' ? stripcslashes(substr($value, 1, -1)) : $value;
+    }
+
+    /**
      * @param array<string, string> $values
      */
     public static function set(string $path, array $values): void

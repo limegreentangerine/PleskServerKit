@@ -5,15 +5,15 @@ namespace PleskServerKit\Project;
 use RuntimeException;
 
 /**
- * Sets keys inside one host block of a Deployer host_inventory.yaml.
+ * Reads and sets keys inside one host block of a Deployer host_inventory.yaml.
  * Edits lines in place rather than dumping YAML, so the file's formatting is kept.
  */
 class HostInventory
 {
     /**
-     * @param array<string, string> $values
+     * @return array{string[], int, int, string} the file's lines, the block's first line and end, and its keys' indent
      */
-    public static function set(string $path, string $stage, array $values): void
+    private static function block(string $path, string $stage): array
     {
         if (!is_file($path)) {
             throw new RuntimeException(sprintf('%s not found.', $path));
@@ -45,17 +45,51 @@ class HostInventory
             $end++;
         }
 
-        foreach ($values as $key => $value) {
-            $found = false;
-            for ($i = $start + 1; $i < $end; $i++) {
-                if (preg_match('/^(\s+)' . preg_quote($key, '/') . ':/', $lines[$i], $m) === 1 && $m[1] === $childIndent) {
-                    $lines[$i] = $childIndent . $key . ': ' . $value;
-                    $found = true;
-                    break;
-                }
-            }
+        return [$lines, $start, $end, $childIndent];
+    }
 
-            if (!$found) {
+    private static function find(array $lines, int $start, int $end, string $childIndent, string $key): ?int
+    {
+        for ($i = $start + 1; $i < $end; $i++) {
+            if (preg_match('/^(\s+)' . preg_quote($key, '/') . ':/', $lines[$i], $m) === 1 && $m[1] === $childIndent) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A key's value in the stage's block ('' when blank, null when absent).
+     *
+     * @throws RuntimeException when the file or the stage's block is missing
+     */
+    public static function get(string $path, string $stage, string $key): ?string
+    {
+        [$lines, $start, $end, $childIndent] = self::block($path, $stage);
+        $i = self::find($lines, $start, $end, $childIndent, $key);
+        if ($i === null) {
+            return null;
+        }
+
+        $value = trim(substr(ltrim($lines[$i]), strlen($key) + 1));
+
+        return strlen($value) >= 2 && in_array($value[0], ['"', "'"], true) && $value[-1] === $value[0] ? substr($value, 1, -1) : $value;
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    public static function set(string $path, string $stage, array $values): void
+    {
+        [$lines, $start, $end, $childIndent] = self::block($path, $stage);
+
+        foreach ($values as $key => $value) {
+            $i = self::find($lines, $start, $end, $childIndent, $key);
+
+            if ($i !== null) {
+                $lines[$i] = $childIndent . $key . ': ' . $value;
+            } else {
                 array_splice($lines, $start + 1, 0, [$childIndent . $key . ': ' . $value]);
                 $end++;
             }

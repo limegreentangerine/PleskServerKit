@@ -3,19 +3,11 @@
 namespace PleskServerKit\Config;
 
 /**
- * Reads environment variables, falling back to the package's .env file when
- * the variable isn't in the process environment (e.g. when the automated
- * task runs from the CLI and nothing has loaded .env).
- *
- * Extend this per provider, expose typed getters, and implement isConfigured().
+ * Reads environment variables, falling back to the site's .env file when the
+ * variable isn't in the process environment (nothing loads .env for the CLI).
  */
 abstract class Env
 {
-    /**
-     * Setting => [env variable, label, secret?, required?]. Override per provider.
-     */
-    public const SETTINGS = [];
-
     protected static ?array $fileValues = null;
 
     protected static function get(string $key, string $default = ''): string
@@ -29,9 +21,12 @@ abstract class Env
         return static::fileValues()[$key] ?? $default;
     }
 
+    /**
+     * The site's .env, beside public/ (DIR_BASE), where install writes the keys.
+     */
     protected static function envPath(): string
     {
-        return dirname(__DIR__, 2) . '/.env';
+        return dirname(DIR_BASE) . '/.env';
     }
 
     protected static function fileValues(): array
@@ -63,33 +58,4 @@ abstract class Env
 
         return static::$fileValues;
     }
-
-    /**
-     * Each setting's status for display. Secret values are masked, never returned.
-     *
-     * @return array<string, array{env: string, label: string, required: bool, populated: bool, display: string}>
-     */
-    public function describeSettings(): array
-    {
-        $settings = [];
-
-        foreach (static::SETTINGS as $key => [$envName, $label, $secret, $required]) {
-            $value = static::get($envName);
-
-            $settings[$key] = [
-                'env' => $envName,
-                'label' => $label,
-                'required' => $required,
-                'populated' => $value !== '',
-                'display' => $secret && $value !== '' ? str_repeat('•', 8) : $value,
-            ];
-        }
-
-        return $settings;
-    }
-
-    /**
-     * Whether every value this provider needs is present.
-     */
-    abstract public function isConfigured(): bool;
 }

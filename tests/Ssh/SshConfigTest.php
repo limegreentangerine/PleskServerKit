@@ -29,7 +29,7 @@ class SshConfigTest extends TestCase
         $this->assertStringStartsWith('ssh-ed25519 ', $publicKey);
         $this->assertSame($publicKey, $ssh->generateKey('example.com'), 'an existing key is reused');
         $this->assertTrue($ssh->hasHost('example.com'));
-        $this->assertStringContainsString("    IdentityFile {$this->dir}/example.com\n", file_get_contents($this->dir . '/config'));
+        $this->assertStringContainsString("  IdentityFile {$this->dir}/example.com\n  IPQoS 0\n", file_get_contents($this->dir . '/config'));
     }
 
     public function testRejectsValuesThatCouldInjectConfig(): void

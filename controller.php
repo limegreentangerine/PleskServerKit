@@ -6,8 +6,7 @@ use Concrete\Core\Entity\Package;
 use PleskServerKit\Project\EnvFile;
 use ClassKit\Package\PackageController;
 use PleskServerKit\Config\ServerConfig;
-use PleskServerKit\Console\CreateKeyCommand;
-use PleskServerKit\Console\CreateSiteCommand;
+use PleskServerKit\Console\{CreateKeyCommand, CreateSiteCommand, DestroyCommand, ListCommand, StatusCommand};
 
 class Controller extends PackageController
 {
@@ -118,6 +117,9 @@ class Controller extends PackageController
             $console = $this->app->make('console');
             $console->add(new CreateSiteCommand());
             $console->add(new CreateKeyCommand());
+            $console->add(new ListCommand());
+            $console->add(new DestroyCommand());
+            $console->add(new StatusCommand());
         }
     }
 

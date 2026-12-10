@@ -4,28 +4,18 @@ namespace PleskServerKit\Console;
 
 use Throwable;
 use RuntimeException;
-use Concrete\Core\Console\Command;
 use PleskServerKit\Api\PleskClient;
 use PleskServerKit\Config\ServerConfig;
-use Symfony\Component\Console\Question\ChoiceQuestion;
 
 /**
  * Generates a Plesk API key restricted to PLESK_ALLOWED_IPS, using the admin login once.
  * Nothing is stored: the key is printed for pasting into .env.
  */
-class CreateKeyCommand extends Command
+class CreateKeyCommand extends PleskCommand
 {
     protected $signature = 'plesk:create-key {server? : A server name from PLESK_SERVERS}';
 
     protected $description = 'Create a Plesk API key restricted to PLESK_ALLOWED_IPS.';
-
-    /**
-     * Concrete's OutputStyle::choice() passes null to setMultiselect(), which newer Symfony rejects.
-     */
-    private function choose(string $question, array $choices, string $default): string
-    {
-        return (string) $this->output->askQuestion(new ChoiceQuestion($question, $choices, $default));
-    }
 
     public function handle(): int
     {
@@ -60,7 +50,7 @@ class CreateKeyCommand extends Command
             $password = (string) $this->output->askHidden('Plesk admin password');
 
             $client = new PleskClient($url, ['Authorization' => 'Basic ' . base64_encode($login . ':' . $password)]);
-            $key = $client->createApiKey($ips, 'LGT local tooling (' . gethostname() . ')')['key'];
+            $key = $client->createApiKey($ips, 'Plesk Server Kit (' . gethostname() . ')')['key'];
         } catch (Throwable $e) {
             $this->output->error($e->getMessage());
 

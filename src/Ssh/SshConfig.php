@@ -11,6 +11,17 @@ use Symfony\Component\Process\Process;
  */
 class SshConfig
 {
+    /**
+     * Added to every new Host, matching the hand-written entries for these servers.
+     */
+    private const OPTIONS = [
+        'IPQoS 0',
+        'GSSAPIAuthentication no',
+        'PubkeyAcceptedAlgorithms +ssh-rsa',
+        'KexAlgorithms +diffie-hellman-group14-sha1',
+        'Ciphers aes128-ctr',
+    ];
+
     public function __construct(private string $sshDir) {}
 
     /**
@@ -77,13 +88,13 @@ class SshConfig
 
     public function addHost(string $alias, string $hostname, string $user): void
     {
-        $block = sprintf(
-            "\nHost %s\n    Hostname %s\n    User %s\n    IdentityFile %s\n",
-            self::safe($alias),
-            self::safe($hostname),
-            self::safe($user),
-            $this->keyPath($alias),
-        );
+        $lines = [
+            'Hostname ' . self::safe($hostname),
+            'User ' . self::safe($user),
+            'IdentityFile ' . $this->keyPath($alias),
+            ...self::OPTIONS,
+        ];
+        $block = "\nHost " . self::safe($alias) . "\n  " . implode("\n  ", $lines) . "\n";
 
         file_put_contents($this->sshDir . '/config', $block, FILE_APPEND);
     }

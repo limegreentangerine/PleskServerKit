@@ -23,6 +23,9 @@ class ServerConfig extends Env
         '# PLESK_STAGING2_API_KEY=',
         '# PLESK_STAGING2_SSH_HOST=',
         '# PLESK_STAGING2_STAGING_PARENT=',
+        '# Optional: document root inside the site folder, and the Deployer inventory file (defaults shown)',
+        '# PLESK_DOCUMENT_ROOT=current/public',
+        '# PLESK_HOST_INVENTORY=host_inventory.yaml',
     ];
 
     /**
@@ -88,8 +91,19 @@ class ServerConfig extends Env
         return 'PLESK_' . strtoupper(preg_replace('/[^A-Za-z0-9]/', '_', $server)) . '_' . $setting;
     }
 
-    public function isConfigured(): bool
+    /**
+     * The document root, relative to the site folder (which is also Deployer's deploy_path).
+     */
+    public function documentRoot(): string
     {
-        return $this->servers() !== [];
+        return trim(static::get('PLESK_DOCUMENT_ROOT', 'current/public'), '/');
+    }
+
+    /**
+     * The Deployer inventory file, relative to the project root.
+     */
+    public function hostInventory(): string
+    {
+        return static::get('PLESK_HOST_INVENTORY', 'host_inventory.yaml');
     }
 }

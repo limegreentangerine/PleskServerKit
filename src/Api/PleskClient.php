@@ -87,6 +87,27 @@ class PleskClient extends ConnectionController
     }
 
     /**
+     * @return array{status: string} active, suspended or disabled
+     */
+    public function domainStatus(int $id): array
+    {
+        return $this->request('GET', "domains/{$id}/status");
+    }
+
+    public function setDomainStatus(int $id, string $status): array
+    {
+        return $this->request('PUT', "domains/{$id}/status", ['status' => $status]);
+    }
+
+    /**
+     * Deletes a subscription or subdomain, with everything Plesk holds for it.
+     */
+    public function deleteDomain(int $id): array
+    {
+        return $this->request('DELETE', "domains/{$id}");
+    }
+
+    /**
      * Runs a Plesk CLI utility, e.g. cli('subscription', ['--update', 'example.com', '-shell', '/bin/sh']).
      */
     public function cli(string $utility, array $params): array
@@ -122,6 +143,11 @@ class PleskClient extends ConnectionController
         ]);
     }
 
+    public function deleteDatabase(int $id): array
+    {
+        return $this->request('DELETE', "databases/{$id}");
+    }
+
     public function databases(): array
     {
         return $this->request('GET', 'databases');
@@ -140,6 +166,11 @@ class PleskClient extends ConnectionController
     public function createDbUser(string $login, string $password, int $databaseId): array
     {
         return $this->request('POST', 'dbusers', ['login' => $login, 'password' => $password, 'database_id' => $databaseId]);
+    }
+
+    public function deleteDbUser(int $id): array
+    {
+        return $this->request('DELETE', "dbusers/{$id}");
     }
 
     /**

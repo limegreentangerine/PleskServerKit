@@ -2,6 +2,39 @@
 
 Notable changes to this project are documented here.
 
+## Unreleased
+
+### Added
+
+- `plesk:create-site --dry-run` shows the plan without changing anything.
+- When `plesk:create-site` fails, it offers to remove what that run created in
+  Plesk.
+- An option for every `plesk:create-site` question, so it runs unattended with
+  `-n`.
+- `plesk:list` shows the site's instances on each server.
+- `plesk:destroy` deletes an instance's database and domain from Plesk, once
+  you type the domain name.
+- `plesk:status` shows or sets an instance's Plesk status (active, suspended
+  or disabled), and `plesk:list` shows it.
+- `PLESK_DOCUMENT_ROOT` and `PLESK_HOST_INVENTORY` settings.
+
+### Changed
+
+- Production credentials are written to `.env.production`, not the tracked
+  `.env.dist`. The command stops if git does not ignore the env file.
+- New `~/.ssh/config` Host entries use the server's IP, two-space indents and
+  the options the Plesk servers need.
+- Passwords are no longer printed after creating a site.
+- API keys are described as "Plesk Server Kit" rather than "LGT local tooling".
+- `composer typecheck` fails when PHPStan reports errors.
+
+### Fixed
+
+- Settings are read from the site's `.env`, not a `.env` inside the package.
+- Re-running on an existing subscription no longer writes an FTP login and
+  SSH user that were never created.
+- Re-runs no longer add the SSH key to `authorized_keys` twice.
+
 ## 1.0.1 - 2026-12-10
 
 ### Changed
