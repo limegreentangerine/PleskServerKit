@@ -3,7 +3,9 @@
 namespace Concrete\Package\PleskServerKit;
 
 use Concrete\Core\Entity\Package;
+use PleskServerKit\Project\EnvFile;
 use ClassKit\Package\PackageController;
+use PleskServerKit\Config\ServerConfig;
 use PleskServerKit\Console\CreateKeyCommand;
 use PleskServerKit\Console\CreateSiteCommand;
 
@@ -23,7 +25,7 @@ class Controller extends PackageController
      *
      * @var string
      */
-    protected $pkgVersion = '0.0.1.beta001';
+    protected $pkgVersion = '0.0.1.beta002';
 
     /**
      * The minimum Concrete version compatible with the package.
@@ -119,7 +121,12 @@ class Controller extends PackageController
         }
     }
 
-    public function installOrUpgrade(Package $pkg) {}
+    public function installOrUpgrade(Package $pkg)
+    {
+        foreach (['.env', '.env.dist'] as $file) {
+            EnvFile::addMissing(dirname(DIR_BASE) . '/' . $file, ServerConfig::ENV_TEMPLATE);
+        }
+    }
 
     public function registerRoutes(): void {}
 

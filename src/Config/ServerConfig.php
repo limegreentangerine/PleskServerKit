@@ -11,6 +11,21 @@ use InvalidArgumentException;
 class ServerConfig extends Env
 {
     /**
+     * Keys added to the site's .env files on install/upgrade when missing (see EnvFile::addMissing()).
+     */
+    public const ENV_TEMPLATE = [
+        '# Plesk Server Kit (see the package README)',
+        '# IPs every new API key is restricted to, comma separated',
+        'PLESK_ALLOWED_IPS=',
+        '# Server names, comma separated, each with its own PLESK_<NAME>_* keys like the example below',
+        'PLESK_SERVERS=',
+        '# PLESK_STAGING2_URL=',
+        '# PLESK_STAGING2_API_KEY=',
+        '# PLESK_STAGING2_SSH_HOST=',
+        '# PLESK_STAGING2_STAGING_PARENT=',
+    ];
+
+    /**
      * @return string[]
      */
     protected function list(string $key): array

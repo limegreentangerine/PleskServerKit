@@ -2,6 +2,31 @@
 
 Notable changes to this project are documented here.
 
+## 0.0.1.beta002 - 2026-12-10
+
+### Added
+
+- Console commands to provision a site's staging or production instance on a
+  Plesk server and to create IP-restricted Plesk API keys.
+- Install and upgrade add any missing Plesk keys, blank, to the site's `.env`
+  and `.env.dist`, with a commented-out example server block. Existing lines
+  are never changed.
+- Database user names are built from the domain's first label plus random
+  characters, within MySQL's 32-character limit.
+
+### Changed
+
+- Site creation can be re-run after a failure: it offers to reuse an existing
+  domain, database and database user (setting a new password) instead of
+  failing.
+- Databases are linked to their site in Plesk, not only to the subscription.
+- Env files are written with owner-only permissions.
+
+### Fixed
+
+- Choice prompts no longer fail on newer Symfony Console versions.
+- Site labels from folder names are made safe for Plesk names.
+
 ## 0.0.0
 
 ### Added

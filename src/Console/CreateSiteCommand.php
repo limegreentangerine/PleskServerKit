@@ -6,11 +6,13 @@ use Throwable;
 use RuntimeException;
 use PleskServerKit\Ssh\SshConfig;
 use Concrete\Core\Console\Command;
+use PleskServerKit\Support\DbUser;
 use PleskServerKit\Api\PleskClient;
 use PleskServerKit\Project\EnvFile;
 use PleskServerKit\Support\Password;
 use PleskServerKit\Config\ServerConfig;
 use PleskServerKit\Project\HostInventory;
+use Symfony\Component\Console\Question\ChoiceQuestion;
 
 /**
  * Creates a site's staging or production instance on a Plesk server:
@@ -37,14 +39,14 @@ class CreateSiteCommand extends Command
             throw new RuntimeException('Set PLESK_SERVERS in .env.');
         }
 
-        $server = count($servers) === 1 ? $servers[0] : $this->output->choice('Plesk server', $servers, $servers[0]);
+        $server = count($servers) === 1 ? $servers[0] : $this->choose('Plesk server', $servers, $servers[0]);
         $plesk = PleskClient::forServer($config, $server);
         $plesk->server(); // fails early on a bad URL or key
 
         $root = dirname(DIR_BASE);
-        $siteLabel = explode('.', basename($root))[0];
+        $siteLabel = trim(preg_replace('/[^a-z0-9-]+/', '-', strtolower(explode('.', basename($root))[0])), '-');
         $isSubdomain = $environment === 'staging'
-            || $this->output->choice('Create a', ['domain', 'subdomain'], 'domain') === 'subdomain';
+            || $this->choose('Create a', ['domain', 'subdomain'], 'domain') === 'subdomain';
 
         $ftpLogin = null;
         $ftpPassword = null;
@@ -68,7 +70,7 @@ class CreateSiteCommand extends Command
                     $owners[] = $client['login'];
                 }
             }
-            $owner = $this->output->choice('Owner', $owners, 'admin');
+            $owner = $this->choose('Owner', $owners, 'admin');
             $plan = trim((string) $this->output->ask('Service plan name (blank for none)', ''));
 
             $ftpLogin = $this->askRequired('FTP/system user login', substr($name, 0, 20) . '_' . bin2hex(random_bytes(3)));
@@ -87,9 +89,18 @@ class CreateSiteCommand extends Command
         $request['hosting_type'] = 'virtual';
         $request['hosting_settings']['www_root'] = $name . '/current/public';
 
-        $this->output->section('Creating ' . $name);
-        $domainId = (int) $plesk->createDomain($request)['id'];
-        $this->created[] = ($isSubdomain ? 'Subdomain ' : 'Subscription ') . $name;
+        $existing = $plesk->findDomain($name);
+        if ($existing !== null) {
+            // e.g. a re-run after an earlier failure, since nothing is rolled back
+            if (!$this->output->confirm("{$name} already exists in Plesk. Continue setting it up?", false)) {
+                throw new RuntimeException("{$name} already exists.");
+            }
+            $domainId = (int) $existing['id'];
+        } else {
+            $this->output->section('Creating ' . $name);
+            $domainId = (int) $plesk->createDomain($request)['id'];
+            $this->created[] = ($isSubdomain ? 'Subdomain ' : 'Subscription ') . $name;
+        }
 
         if (!$isSubdomain) {
             $plesk->cli('subscription', ['--update', $name, '-shell', '/bin/sh']);
@@ -97,7 +108,7 @@ class CreateSiteCommand extends Command
         }
 
         $this->setPhp($plesk, $domainId);
-        [$dbName, $dbUser, $dbPassword, $dbHost] = $this->createDatabase($plesk, $domainId, $siteLabel, $environment);
+        [$dbName, $dbUser, $dbPassword, $dbHost] = $this->createDatabase($plesk, $domainId, $name, $siteLabel, $environment);
 
         $envFile = $root . '/' . ($environment === 'staging' ? '.env.staging' : '.env.dist');
         $envValues = ['DB_USERNAME' => $dbUser, 'DB_PASSWORD' => $dbPassword, 'DB_DATABASE' => $dbName, 'DB_HOSTNAME' => $dbHost];
@@ -140,7 +151,7 @@ class CreateSiteCommand extends Command
             throw new RuntimeException('Plesk lists no PHP handlers for this domain.');
         }
 
-        $handlerId = $this->output->choice('PHP version', $choices, $default ?? array_key_first($choices));
+        $handlerId = $this->choose('PHP version', $choices, $default ?? array_key_first($choices));
         $plesk->setPhp($domainId, $handlerId);
         $this->output->writeln('PHP set to ' . $choices[$handlerId]);
     }
@@ -148,7 +159,7 @@ class CreateSiteCommand extends Command
     /**
      * @return array{string, string, string, string} name, user, password, host
      */
-    private function createDatabase(PleskClient $plesk, int $domainId, string $siteLabel, string $environment): array
+    private function createDatabase(PleskClient $plesk, int $domainId, string $domainName, string $siteLabel, string $environment): array
     {
         $servers = array_values(array_filter($plesk->dbServers(), fn(array $s) => $s['type'] === 'mysql'));
         if ($servers === []) {
@@ -158,14 +169,43 @@ class CreateSiteCommand extends Command
 
         $base = preg_replace('/[^a-z0-9_]/', '_', strtolower($siteLabel));
         $dbName = $this->askRequired('Database name', $base . '_' . ($environment === 'staging' ? 'staging' : 'live'));
-        $dbUser = $this->askRequired('Database user', substr($dbName, 0, 32));
         $dbPassword = Password::generate();
+        $existing = current(array_filter($plesk->databases(), fn(array $db) => $db['name'] === $dbName)) ?: null;
 
-        $databaseId = (int) $plesk->createDatabase($dbName, $domainId, (int) $dbServer['id'])['id'];
-        $this->created[] = 'Database ' . $dbName;
-        $plesk->createDbUser($dbUser, $dbPassword, $databaseId);
-        $this->created[] = 'Database user ' . $dbUser;
-        $this->output->writeln("Database {$dbName} and user {$dbUser} created");
+        if ($existing === null) {
+            $databaseId = (int) $plesk->createDatabase($dbName, $domainId, (int) $dbServer['id'])['id'];
+            $this->created[] = 'Database ' . $dbName;
+        } else {
+            // e.g. a re-run after an earlier failure, since nothing is rolled back
+            $owner = $existing['parent_domain']['name'] ?? ('domain ID ' . ($existing['parent_domain']['id'] ?? '?'));
+            if (!$this->output->confirm("Database {$dbName} already exists (belongs to {$owner}). Reuse it?", false)) {
+                throw new RuntimeException("Database {$dbName} already exists. Choose another name.");
+            }
+            $databaseId = (int) $existing['id'];
+        }
+
+        // The REST API files the database under the subscription only; this sets its related site.
+        try {
+            $plesk->cli('database', ['--assign-to-domain', $dbName, '-domain', $domainName, '-type', 'mysql']);
+        } catch (RuntimeException $e) {
+            if ($existing === null) {
+                throw $e;
+            }
+            $this->output->warning("Could not link {$dbName} to {$domainName} (it may already be linked): " . $e->getMessage());
+        }
+
+        $users = $existing === null ? [] : $plesk->dbUsers($databaseId);
+        if ($users !== []) {
+            // The earlier run's password was never saved, so set a new one.
+            $dbUser = (string) $users[0]['login'];
+            $plesk->updateDbUser((int) $users[0]['id'], $dbUser, $dbPassword);
+            $this->output->writeln("Database {$dbName} reused; user {$dbUser} given a new password");
+        } else {
+            $dbUser = DbUser::forDomain($domainName);
+            $plesk->createDbUser($dbUser, $dbPassword, $databaseId);
+            $this->created[] = 'Database user ' . $dbUser;
+            $this->output->writeln("Database {$dbName} and user {$dbUser} ready");
+        }
 
         return [$dbName, $dbUser, $dbPassword, (string) $dbServer['host']];
     }
@@ -217,6 +257,14 @@ class CreateSiteCommand extends Command
 
             return $value;
         }));
+    }
+
+    /**
+     * Concrete's OutputStyle::choice() passes null to setMultiselect(), which newer Symfony rejects.
+     */
+    private function choose(string $question, array $choices, string $default): string
+    {
+        return (string) $this->output->askQuestion(new ChoiceQuestion($question, $choices, $default));
     }
 
     public function handle(): int

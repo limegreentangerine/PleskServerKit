@@ -40,9 +40,12 @@ class PleskClient extends ConnectionController
     /**
      * @return array<mixed>
      */
-    public function request(string $method, string $path, ?array $data = null): array
+    public function request(string $method, string $path, ?array $data = null, bool $notFoundIsEmpty = false): array
     {
         $response = $this->makeRequest($method, $path, $data);
+        if ($notFoundIsEmpty && $response->getStatusCode() === 404) {
+            return [];
+        }
         $body = json_decode((string) $response->getContent(), true);
 
         if (!$response->isSuccessful()) {
@@ -65,6 +68,14 @@ class PleskClient extends ConnectionController
     public function clients(): array
     {
         return $this->request('GET', 'clients');
+    }
+
+    /**
+     * The domain or subdomain with this name, or null if Plesk has none.
+     */
+    public function findDomain(string $name): ?array
+    {
+        return $this->request('GET', 'domains?name=' . rawurlencode($name), null, true)[0] ?? null;
     }
 
     /**
@@ -109,6 +120,21 @@ class PleskClient extends ConnectionController
             'parent_domain' => ['id' => $domainId],
             'server_id' => $serverId,
         ]);
+    }
+
+    public function databases(): array
+    {
+        return $this->request('GET', 'databases');
+    }
+
+    public function dbUsers(int $databaseId): array
+    {
+        return $this->request('GET', 'dbusers?dbId=' . $databaseId);
+    }
+
+    public function updateDbUser(int $userId, string $login, string $password): array
+    {
+        return $this->request('PUT', "dbusers/{$userId}", ['login' => $login, 'password' => $password]);
     }
 
     public function createDbUser(string $login, string $password, int $databaseId): array

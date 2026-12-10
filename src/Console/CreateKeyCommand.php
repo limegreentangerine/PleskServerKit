@@ -7,6 +7,7 @@ use RuntimeException;
 use Concrete\Core\Console\Command;
 use PleskServerKit\Api\PleskClient;
 use PleskServerKit\Config\ServerConfig;
+use Symfony\Component\Console\Question\ChoiceQuestion;
 
 /**
  * Generates a Plesk API key restricted to PLESK_ALLOWED_IPS, using the admin login once.
@@ -17,6 +18,14 @@ class CreateKeyCommand extends Command
     protected $signature = 'plesk:create-key {server? : A server name from PLESK_SERVERS}';
 
     protected $description = 'Create a Plesk API key restricted to PLESK_ALLOWED_IPS.';
+
+    /**
+     * Concrete's OutputStyle::choice() passes null to setMultiselect(), which newer Symfony rejects.
+     */
+    private function choose(string $question, array $choices, string $default): string
+    {
+        return (string) $this->output->askQuestion(new ChoiceQuestion($question, $choices, $default));
+    }
 
     public function handle(): int
     {
@@ -32,7 +41,7 @@ class CreateKeyCommand extends Command
             if ($server === '') {
                 $server = $servers === []
                     ? $this->ask('Server name (e.g. staging2)')
-                    : $this->output->choice('Plesk server', $servers, $servers[0]);
+                    : $this->choose('Plesk server', $servers, $servers[0]);
             }
             $server = trim((string) $server);
             if ($server === '') {

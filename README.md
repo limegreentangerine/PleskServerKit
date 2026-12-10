@@ -32,7 +32,10 @@ Requires the `class_kit` package. Install this package into the site:
 public/concrete/bin/concrete c5:package:install plesk_server_kit
 ```
 
-Add the settings to the site's `.env`. They are never stored in the database.
+Install and upgrade add any missing keys, with blank values, to the site's
+`.env` and `.env.dist`, along with a commented-out example server block.
+Existing lines are never changed. Fill the values in `.env`. They are never
+stored in the database.
 
 ```dotenv
 # IPs every new API key is restricted to (the standard LGT addresses)
