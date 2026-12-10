@@ -34,5 +34,7 @@ class EnvFile
         }
 
         file_put_contents($path, $content);
+        // It now holds credentials: owner-only. Git tracks only the exec bit, so this is no diff.
+        chmod($path, 0600);
     }
 }

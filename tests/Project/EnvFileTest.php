@@ -28,6 +28,7 @@ class EnvFileTest extends TestCase
         EnvFile::set($file, ['DB_HOSTNAME' => 'localhost']);
 
         $this->assertSame("DB_HOSTNAME=localhost\n", file_get_contents($file));
+        $this->assertSame(0600, fileperms($file) & 0777);
         unlink($file);
     }
 }
