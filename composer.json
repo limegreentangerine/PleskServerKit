@@ -1,6 +1,6 @@
 {
-	"name": "limegreentangerine/composer_package",
-	"description": "composer_description",
+	"name": "limegreentangerine/plesk_server_kit",
+	"description": "Plesk Server Kit for Concrete5",
 	"type": "concrete5-package",
 	"license": "proprietary",
 	"minimum-stability": "stable",
@@ -14,7 +14,12 @@
 			"ComposerPackage\\Tests\\": "tests/"
 		}
 	},
-	"authors": [],
+	"authors": [
+		{
+			"name": "Dave Hendy",
+			"email": "david@limegreentangerine.co.uk"
+		}
+	],
 	"require": {
 		"limegreentangerine/class_kit": "^1.0"
 	},
@@ -49,11 +54,5 @@
 		"post-install-cmd": [
 			"npm install"
 		]
-	},
-	"repositories": [
-		{
-			"type": "composer",
-			"url": "https://packages.limegreentangerine.net"
-		}
-	]
+	}
 }
