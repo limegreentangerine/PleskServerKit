@@ -2,6 +2,12 @@
 
 Notable changes to this project are documented here.
 
+## 1.0.0 - 2026-12-10
+
+### Changed
+
+- First stable release. No code changes since 0.0.1.beta002.
+
 ## 0.0.1.beta002 - 2026-12-10
 
 ### Added
